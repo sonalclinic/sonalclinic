@@ -1,7 +1,0 @@
-*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;background:#eef4f4;color:#14282a}
-main{max-width:460px;margin:auto;padding:0 14px 30px}header{background:#0E7C7B;color:#fff;padding:18px;margin:0 -14px 14px}
-section,form{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
-label{display:block;font-size:13px;margin:10px 0 4px}input,select{width:100%;padding:12px;font-size:16px;border:1px solid #cdd;border-radius:10px}
-button{border:0;border-radius:10px;padding:12px;font-weight:700;background:#0E7C7B;color:#fff;width:100%;margin-top:12px}
-.wa{background:#1fae54}.clock{font-size:48px;font-weight:800;text-align:center;color:#0E7C7B;font-variant-numeric:tabular-nums}
-li{list-style:none;border-top:1px solid #eee;padding:10px 0}ul{padding:0}li button{width:auto;margin:6px 8px 0 0;padding:8px 12px}[hidden]{display:none}
