@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><meta name="robots" content="noindex"><title>Admin login</title></head><body><main>
+<header><h1 id="name"></h1><p>Admin</p></header>
+<form id="login"><label>PIN</label><input name="p" type="password" inputmode="numeric"><button>Log in</button><p id="err"></p></form>
+<div id="app" hidden>
+<form id="add"><h2>Confirm a slot</h2>
+<label>Patient name</label><input name="n" required>
+<label>Mobile number</label><input name="m" type="tel" pattern="[0-9]{10}" required>
+<label>Date</label><input name="d" type="date" required>
+<label>Time slot</label><select name="t" required></select>
+<button>Save booking</button></form>
+<section><h2>Bookings</h2><label>Doctor running late by (minutes)</label><input id="late" type="number" min="0" value="0"><ul id="list"></ul></section>
+</div></main><script src="config.js"></script><script>
+$("name").textContent = C.name;
+const f = $("add").elements, q = new URLSearchParams(location.search);
+let list = [];
+const load = () => { try { list = JSON.parse(localStorage.getItem("bookings")) || []; } catch(e){} list = list.filter(b => b.d >= ymd(new Date())); };
+const save = () => { try { localStorage.setItem("bookings", JSON.stringify(list)); } catch(e){ alert("Could not save on this phone"); } };
+const fill = () => {
+  fillSlots(f.t, f.d.value, list.filter(b => b.d === f.d.value).map(b => b.t));
+};
+function message(b) {
+  const late = Number($("late").value) || 0;
+  const link = page("index.html", {d:b.d, t:b.t, k:b.k, late});
+  return `Hi ${b.n}, your slot at ${C.name} is confirmed.\nToken: ${b.k}\nDate: ${b.d}\nTime: ${nice(b.t)}` +
+    (late ? `\nDoctor is running ${late} min late.` : "") +
+    `\nYour turn is ${words(at(b.d,b.t).getTime() + late*60000 - Date.now())}.\nLive countdown: ${link}`;
+}
+function button(text, cls, fn) { const x = document.createElement("button"); x.textContent = text; x.className = cls; x.onclick = fn; return x; }
+function render() {
+  $("list").replaceChildren(...list.sort((a,b) => (a.d+a.t).localeCompare(b.d+b.t)).map(b => {
+    const li = document.createElement("li");
+    li.append(`#${b.k} ${b.n} · ${b.d} ${nice(b.t)}`, document.createElement("br"),
+      button("Send WhatsApp", "wa", () => window.open(wa("91"+b.m, message(b)), "_blank")),
+      button("Done / cancel", "", () => { load(); list = list.filter(x => !(x.d===b.d && x.t===b.t)); save(); render(); fill(); }));
+    return li;
+  }));
+}
+$("login").onsubmit = e => {
+  e.preventDefault();
+  if (e.target.elements.p.value !== C.pin) { $("err").textContent = "Wrong PIN"; return; }
+  $("login").hidden = true; $("app").hidden = false;
+  load(); f.d.min = ymd(new Date()); f.d.value = q.get("d") || f.d.min; fill(); render();
+  f.n.value = q.get("n") || ""; f.m.value = q.get("m") || "";
+  const t = q.get("t");
+  if (t) { f.t.value = t; if (f.t.value !== t) alert(`${nice(t)} is taken or has passed. Choose another slot.`); }
+};
+f.d.onchange = fill;
+$("add").onsubmit = e => {
+  e.preventDefault(); load();
+  const d = f.d.value, t = f.t.value;
+  if (!t || list.some(b => b.d===d && b.t===t)) { alert("That slot is not free"); return fill(); }
+  list.push({n:f.n.value.trim(), m:f.m.value, d, t, k:slots().indexOf(t)+1});
+  save(); render(); e.target.reset(); f.d.value = d; fill();
+  history.replaceState(null, "", "admin.html");
+};
+</script></body></html>
