@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Book your slot</title></head><body><main>
+<header><h1 id="name"></h1><p id="doc"></p></header>
+<section id="timer" hidden><p id="info"></p><div class="clock" id="clock"></div><p id="note"></p></section>
+<form id="book"><h2>Book a 15-minute slot</h2>
+<label>Full name</label><input name="n" required>
+<label>Mobile number</label><input name="m" type="tel" pattern="[0-9]{10}" required>
+<label>Date</label><input name="d" type="date" required>
+<label>Time slot</label><select name="t" required></select>
+<button class="wa">Request slot on WhatsApp</button>
+<p>Your slot is confirmed only when the clinic replies.</p></form>
+</main><script src="config.js"></script><script>
+$("name").textContent = C.name; $("doc").textContent = C.doctor;
+const f = $("book").elements;
+f.d.value = f.d.min = ymd(new Date());
+if (!slots().some(t => at(f.d.value,t) > new Date())) f.d.value = ymd(new Date(Date.now()+864e5));
+const fill = () => fillSlots(f.t, f.d.value); f.d.onchange = fill; fill();
+$("book").onsubmit = e => {
+  e.preventDefault();
+  if (at(f.d.value,f.t.value) <= new Date()) return fill();
+  const link = page("admin.html", {n:f.n.value, m:f.m.value, d:f.d.value, t:f.t.value});
+  location.href = wa(C.whatsapp, `Slot request - ${C.name}\nName: ${f.n.value}\nMobile: ${f.m.value}\nDate: ${f.d.value}\nTime: ${nice(f.t.value)}\n\nClinic: open to confirm\n${link}`);
+};
+// countdown, opened from the clinic's confirmation link
+const q = new URLSearchParams(location.search), d = q.get("d"), t = q.get("t");
+if (d && t && !isNaN(at(d,t))) {
+  const late = Number(q.get("late")) || 0, when = at(d,t).getTime() + late*60000;
+  $("timer").hidden = false; $("book").hidden = true;
+  $("info").textContent = `Token ${q.get("k")} · ${d} · slot ${nice(t)}` + (late ? ` · running ${late} min late` : "");
+  const tick = () => {
+    const ms = when - Date.now();
+    $("clock").textContent = left(ms);
+    $("note").textContent = ms > 0 ? "Time left for your turn" : "Your slot time has arrived. Please check with reception.";
+  };
+  tick(); setInterval(tick, 1000);
+}
+</script></body></html>
