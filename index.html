@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Book appointment</title></head><body><main>
+<header><h1 id="name"></h1><p id="doc"></p></header>
+<p><b>Emergency?</b> Do not wait for a slot. Call 108 or go to the nearest hospital.</p><br>
+<section id="mine" hidden><h2>Your appointment</h2><p id="info"></p><div class="clock" id="clock"></div>
+<button id="res">Reschedule</button><button id="edit">Edit details</button><button id="cancel">Cancel appointment</button><button class="wa" id="tell">Message clinic</button></section>
+<form id="book"><h2 id="title">Book a slot</h2>
+<div id="who"><label>Full name</label><input name="n" required><label>Mobile number</label><input name="m" type="tel" pattern="[0-9]{10}" required></div>
+<div id="when"><label>Date</label><input name="d" type="date" required><label>Time slot</label><select name="t" required></select></div>
+<label id="consent"><input type="checkbox" name="ok" required>I agree that the clinic may store my name and number to manage my appointment. To delete them, I can ask the clinic.</label>
+<button id="go">Confirm booking</button><button type="button" id="back" hidden>Back</button></form>
+<form id="find"><h2>Manage a booking</h2><label>Booking code</label><input name="code" required><label>Mobile number</label><input name="m" type="tel" pattern="[0-9]{10}" required><button>Find my booking</button></form>
+</main><script src="config.js"></script><script>
+$("name").textContent = C.name; $("doc").textContent = C.doctor;
+const f = $("book").elements;
+let b = null, late = 0, mode = "book";
+f.d.min = f.d.value = ymd(new Date()); f.d.max = ymd(new Date(Date.now()+(C.days-1)*864e5));
+async function fill() {
+  const d = f.d.value;
+  f.t.replaceChildren(new Option("Loading…",""));
+  const {taken} = await api({a:"slots", d, code: mode==="move" ? b.code : ""});
+  if (d !== f.d.value) return;
+  const list = slots().filter(t => at(d,t) > new Date());
+  f.t.replaceChildren(new Option(list.length ? "Choose a time" : "No slots left, pick another date",""),
+    ...list.map(t => new Option(nice(t) + (taken.includes(t) ? " (booked)" : ""), taken.includes(t) ? "x" : t)));
+}
+f.d.onchange = fill;
+f.t.onchange = () => { if (f.t.value === "x") { alert("This slot is already booked. Please choose another."); f.t.value = ""; } };
+function setMode(x) {
+  mode = x;
+  $("book").hidden = x === "view"; $("find").hidden = x !== "book"; $("mine").hidden = !b || x === "book";
+  $("who").hidden = x === "move"; $("when").hidden = x === "edit"; $("consent").hidden = x !== "book"; $("back").hidden = x === "book";
+  f.n.disabled = f.m.disabled = x === "move"; f.d.disabled = f.t.disabled = x === "edit"; f.ok.disabled = x !== "book";
+  $("title").textContent = {book:"Book a slot", move:"Reschedule", edit:"Edit details", view:""}[x];
+  $("go").textContent = x === "book" ? "Confirm booking" : "Save changes";
+  if (x === "book" || x === "move") fill();
+}
+function show(r) {
+  b = r.b; late = r.late;
+  try { localStorage.setItem("mine", JSON.stringify({code:b.code, m:b.m})); } catch(e){}
+  setMode("view"); tick();
+}
+function tick() {
+  if (!b) return;
+  const s = Math.floor((at(b.d,b.t).getTime() + late*60000 - Date.now())/1000);
+  $("info").textContent = `${b.n} · ${b.d} ${nice(b.t)} · Booking code: ${b.code} (save this)` + (late && b.d === ymd(new Date()) ? ` · Doctor running ${late} min late` : "");
+  $("clock").textContent = s > 0 ? `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}` : "Time reached";
+}
+setInterval(tick, 1000);
+$("book").onsubmit = async e => {
+  e.preventDefault(); $("go").disabled = true;
+  try {
+    const d = {d:f.d.value, t:f.t.value};
+    if (mode === "book") show(await api({a:"book", n:f.n.value, m:f.m.value, ...d}));
+    else if (mode === "move") show(await api({a:"move", code:b.code, m:b.m, ...d}));
+    else show(await api({a:"edit", code:b.code, m:b.m, n:f.n.value, newm:f.m.value}));
+  } catch(err) { if (mode !== "edit") fill(); }
+  $("go").disabled = false;
+};
+$("find").onsubmit = async e => { e.preventDefault(); const x = e.target.elements; show(await api({a:"find", code:x.code.value.trim(), m:x.m.value})); };
+$("res").onclick = () => setMode("move");
+$("edit").onclick = () => { setMode("edit"); f.n.value = b.n; f.m.value = b.m; };
+$("back").onclick = () => setMode("view");
+$("cancel").onclick = async () => {
+  if (!confirm("Cancel this appointment?")) return;
+  await api({a:"cancel", code:b.code, m:b.m}); alert("Appointment cancelled."); b = null;
+  try { localStorage.removeItem("mine"); } catch(e){}
+  setMode("book");
+};
+$("tell").onclick = () => location.href = wa(C.whatsapp, `${C.name}: my appointment is ${b.d} ${nice(b.t)}. Code ${b.code}, ${b.n}.`);
+setMode("book");
+(async () => { try { const x = JSON.parse(localStorage.getItem("mine")); if (x) show(await api({a:"find", ...x})); } catch(e){ try { localStorage.removeItem("mine"); } catch(_){} } })();
+</script></body></html>
