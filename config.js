@@ -1,5 +1,5 @@
 const C = { name:"Sonal Clinic", doctor:"Dr. Arjun Mahajan", whatsapp:"919913756109",
-  api:"PASTE_APPS_SCRIPT_URL_HERE",
+  api:"https://script.google.com/macros/s/AKfycbzaRwigXV-NAQorwXu0QljRvxcIZ3za2IILu-utPRmLhTVhPJ0PmikKNBLWeKBlxSLy/exec",
   hours:[["10:00","13:00"],["17:00","20:00"]], slot:15, days:14 };
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(2,"0");
 const ymd = d => new Date(d.getTime()+19800000).toISOString().slice(0,10);
