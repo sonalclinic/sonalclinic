@@ -1,6 +1,6 @@
 const C = { name:"Sonal Clinic", doctor:"Dr. Arjun Mahajan", whatsapp:"919913756109",
   api:"https://script.google.com/macros/s/AKfycbzl9CWUKCxm_3_DvhrnCYWbOYxMiKAt6s6_RYCwUnK4LPT7THhlR839VkpsNIj-6rd4/exec",
-  hours:[["10:00","13:00"],["17:00","20:00"]], slot:15, days:14 };
+  hours:[["10:00","13:00"],["17:00","22:00"]], slot:15, days:14 };
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(2,"0");
 const ymd = d => new Date(d.getTime()+19800000).toISOString().slice(0,10);
 const at = (d,t) => new Date(`${d}T${t}:00+05:30`);
